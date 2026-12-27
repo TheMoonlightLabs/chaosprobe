@@ -64,6 +64,16 @@ class TestChaosProbe(unittest.TestCase):
         self.assertEqual(res["sla"]["verdict"], "FAIL")
         self.assertGreater(res["burst_load"]["error_rate"], 0.05)
 
+    def test_invalid_probe_bounds_and_url_raise(self):
+        with self.assertRaises(ValueError):
+            probe(f"http://127.0.0.1:{self.port}/health", requests_n=0, concurrency=4)
+        with self.assertRaises(ValueError):
+            probe(f"http://127.0.0.1:{self.port}/health", requests_n=5, concurrency=0)
+        with self.assertRaises(ValueError):
+            probe("file:///etc/passwd", requests_n=5, concurrency=2)
+        with self.assertRaises(ValueError):
+            probe(f"http://127.0.0.1:{self.port}/health", max_error_rate=1.5)
+
 
 if __name__ == "__main__":
     unittest.main()
