@@ -22,7 +22,8 @@ def _percentile(sorted_vals: list[float], p: float) -> float:
 
 def _send_request(url: str, method: str = "GET", body: bytes | None = None,
                   headers: dict[str, str] | None = None, timeout: float = 5.0) -> dict:
-    req = urllib.request.Request(url, data=body, method=method, headers=headers or {})
+    hdrs = {"User-Agent": "chaosprobe/0.1", **(headers or {})}
+    req = urllib.request.Request(url, data=body, method=method, headers=hdrs)
     t0 = time.perf_counter()
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
