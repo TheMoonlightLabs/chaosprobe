@@ -76,6 +76,10 @@ def run_edge_fuzz(url: str, timeout: float) -> dict:
 
 
 def run_burst_load(url: str, requests_n: int, concurrency: int, timeout: float) -> dict:
+    if requests_n < 1:
+        raise ValueError(f"requests_n must be >= 1, got {requests_n}")
+    if concurrency < 1:
+        raise ValueError(f"concurrency must be >= 1, got {concurrency}")
     latencies = []
     status_counts: dict[str, int] = {}
     errors = 0
@@ -123,8 +127,26 @@ def evaluate_sla(edge: dict, burst: dict, max_p95_ms: float, max_error_rate: flo
     }
 
 
+def _validate_probe_args(url: str, requests_n: int, concurrency: int, timeout: float,
+                         max_p95_ms: float, max_error_rate: float) -> None:
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise ValueError(f"url must be a valid http/https URL, got {url!r}")
+    if requests_n < 1:
+        raise ValueError(f"requests_n must be >= 1, got {requests_n}")
+    if concurrency < 1:
+        raise ValueError(f"concurrency must be >= 1, got {concurrency}")
+    if timeout <= 0:
+        raise ValueError(f"timeout must be > 0, got {timeout}")
+    if max_p95_ms < 0:
+        raise ValueError(f"max_p95_ms must be >= 0, got {max_p95_ms}")
+    if not (0.0 <= max_error_rate <= 1.0):
+        raise ValueError(f"max_error_rate must be in [0.0, 1.0], got {max_error_rate}")
+
+
 def probe(url: str, requests_n: int = 20, concurrency: int = 10, timeout: float = 5.0,
           max_p95_ms: float = 1000.0, max_error_rate: float = 0.05) -> dict:
+    _validate_probe_args(url, requests_n, concurrency, timeout, max_p95_ms, max_error_rate)
     edge = run_edge_fuzz(url, timeout)
     burst = run_burst_load(url, requests_n, concurrency, timeout)
     sla = evaluate_sla(edge, burst, max_p95_ms, max_error_rate)
